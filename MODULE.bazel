@@ -1,4 +1,6 @@
 """
+bzlmod module for numberscript, a small math-expression language (parser and
+interpreter) written in Go. Lives in this repo as a nested go module.
 """
 
 bazel_dep(name = "rules_go", version = "0.59.0")
