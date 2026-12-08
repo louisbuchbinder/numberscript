@@ -18,9 +18,9 @@ func (intrptr *interpreter) Exec(str []rune) ([]byte, error) {
 }
 
 type interpreter struct {
+	buffer *bytes.Buffer
 	stack  []int
 	ptr    int
-	buffer *bytes.Buffer
 }
 
 func (i *interpreter) incVal(val int) { i.stack[i.ptr] += val }
@@ -60,7 +60,7 @@ func mustParseNumberRune(str []rune) ([]rune, error) {
 }
 
 func parseNumberRune(str []rune) []rune {
-	for i := 0; i < len(str); i++ {
+	for i := range len(str) {
 		switch str[i] {
 		case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
 		default:
@@ -80,7 +80,7 @@ func toInt(str []rune) (int, error) {
 
 func balancedRune(str []rune) ([]rune, error) {
 	depth := 0
-	for i := 0; i < len(str); i++ {
+	for i := range len(str) {
 		switch str[i] {
 		case '(':
 			depth++
