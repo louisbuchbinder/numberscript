@@ -3,21 +3,14 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "wasm",
     srcs = ["wasm.go"],
-    importpath = "github.com/louisbuchbinder/core/numberscript/wasm",
+    importpath = "github.com/louisbuchbinder/numberscript/wasm",
     visibility = ["//visibility:public"],
-    deps = [
-        "//numberscript/lib",
-        "//wasm",
-    ],
+    deps = ["//numberscript/lib"],
 )
 
 go_test(
     name = "wasm_test",
     srcs = ["wasm_test.go"],
     embed = [":wasm"],
-    deps = [
-        "//numberscript/lib",
-        "//wasm",
-        "@com_github_stretchr_testify//assert",
-    ],
+    deps = ["@com_github_stretchr_testify//assert"],
 )

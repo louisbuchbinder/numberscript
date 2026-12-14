@@ -1,11 +1,43 @@
+// Package wasmnumberscript contains the browser-runtime logic for
+// numberscript: executing programs and listing example programs.
+//
+// This package is pure Go (no syscall/js) so it can be unit tested on any
+// platform; the JavaScript bindings live in the ./pkg binary.
 package wasmnumberscript
 
 import (
 	"fmt"
 
-	"github.com/louisbuchbinder/core/wasm"
 	ns "github.com/louisbuchbinder/numberscript/lib"
 )
+
+// maxExecutionOps bounds the number of interpreter operations a single
+// browser execution may perform. Every sample program needs well under this
+// budget; it exists so infinite loop programs (e.g. "1()") surface as an
+// error instead of freezing the browser tab, since wasm runs on the main
+// thread and the runtime page re-evaluates on every keystroke.
+const maxExecutionOps uint64 = 10_000_000
+
+// Run executes numberscript source and returns the printed output.
+//
+// The interpreter raises a panic for some classes of malformed programs
+// (e.g. truncated operators). Because a panic inside a wasm/js callback is
+// fatal to the go vm, convert panics into errors here so the browser runtime
+// stays alive no matter what the user types.
+func Run(src string) (output string, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			output = ""
+			err = fmt.Errorf("numberscript: %v", r)
+		}
+	}()
+	intrptr := ns.NewInterpreterWithOpLimit(maxExecutionOps)
+	b, err := intrptr.Exec([]rune(src))
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
+}
 
 // Example is a sample numberscript program surfaced by the runtime UI.
 type Example struct {
@@ -77,59 +109,4 @@ var ExamplesList = []Example{
 <<<<<<π			= print(stack[0])
 `,
 	},
-}
-
-// maxExecutionOps bounds the number of interpreter operations a single
-// browser execution may perform. Every sample program needs well under this
-// budget; it exists so infinite loop programs (e.g. "1()") surface as an
-// error instead of freezing the browser tab, since wasm runs on the main
-// thread and the page re-evaluates on every keystroke.
-const maxExecutionOps uint64 = 10_000_000
-
-// Run executes numberscript source and returns the printed output.
-//
-// The interpreter raises a panic for some classes of malformed programs
-// (e.g. truncated operators). Because a panic inside a wasm/js callback is
-// fatal to the go vm, convert panics into errors here so the browser runtime
-// stays alive no matter what the user types.
-func Run(src string) (output string, err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			output = ""
-			err = fmt.Errorf("numberscript: %v", r)
-		}
-	}()
-	intrptr := ns.NewInterpreterWithOpLimit(maxExecutionOps)
-	b, err := intrptr.Exec([]rune(src))
-	if err != nil {
-		return "", err
-	}
-	return string(b), nil
-}
-
-// Exec is the wasm entrypoint used by the browser runtime: it takes the
-// numberscript source as its first argument and returns the printed output
-// or a JS Error.
-func Exec(args []wasm.Value) any {
-	if len(args) < 1 {
-		return nil
-	}
-	output, err := Run(args[0].String())
-	if err != nil {
-		return err
-	}
-	return output
-}
-
-// Examples is the wasm entrypoint used by the browser runtime to list sample
-// programs. Each example is returned as a {"name": ..., "source": ...} object.
-func Examples(_ []wasm.Value) any {
-	examples := make([]any, 0, len(ExamplesList))
-	for _, example := range ExamplesList {
-		examples = append(examples, map[string]any{
-			"name":   example.Name,
-			"source": example.Source,
-		})
-	}
-	return examples
 }

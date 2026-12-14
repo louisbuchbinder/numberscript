@@ -4,20 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/louisbuchbinder/core/wasm"
 	"github.com/stretchr/testify/assert"
 )
-
-// fakeValue is a minimal wasm.Value implementation whose String() returns
-// the wrapped string; any other method will nil deref if it is ever called.
-type fakeValue struct {
-	wasm.Value
-	str string
-}
-
-func (v fakeValue) String() string { return v.str }
-
-var _ wasm.Value = fakeValue{}
 
 func TestRun(t *testing.T) {
 	testCases := []struct {
@@ -129,23 +117,6 @@ func TestRunRecoversPanics(t *testing.T) {
 			})
 		})
 	}
-}
-
-func TestExec(t *testing.T) {
-	t.Run("no args", func(tt *testing.T) {
-		assert.Nil(tt, Exec(nil))
-	})
-	t.Run("success", func(tt *testing.T) {
-		assert.Equal(tt, "0", Exec([]wasm.Value{fakeValue{str: "48π"}}))
-	})
-	t.Run("error", func(tt *testing.T) {
-		result := Exec([]wasm.Value{fakeValue{str: "!"}})
-		err, ok := result.(error)
-		assert.True(tt, ok)
-		if ok {
-			assert.Contains(tt, err.Error(), "unexpected char")
-		}
-	})
 }
 
 func TestExamples(t *testing.T) {

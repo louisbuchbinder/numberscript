@@ -1,0 +1,4 @@
+# wasm/pkg is the louisbuchbinder.com distribution glue and loads macros
+# from the core repo (//wasm:rules.bzl); ignore it so the standalone
+# numberscript bazel build works.
+wasm/pkg
