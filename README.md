@@ -35,3 +35,11 @@ numberscript hello.ns
 
 ### more [examples](/test)
 
+### wasm
+
+the [wasm](/wasm) module compiles the interpreter to WebAssembly for the
+browser runtime hosted at
+[www.louisbuchbinder.com/numberscript.html](https://www.louisbuchbinder.com/numberscript.html).
+the wasm glue lives here, in the numberscript module, so this directory can
+be published as a standalone submodule without dragging in the site build.
+

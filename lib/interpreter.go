@@ -21,6 +21,18 @@ type interpreter struct {
 	buffer *bytes.Buffer
 	stack  []int
 	ptr    int
+	ops    uint64
+	maxOps uint64
+}
+
+// NewInterpreterWithOpLimit returns an interpreter that stops with an error
+// after executing more than maxOps operations. A maxOps of zero means
+// unlimited. Interactive hosts (e.g. the wasm browser runtime) use this so
+// that a malformed program with an infinite loop cannot hang the caller.
+func NewInterpreterWithOpLimit(maxOps uint64) *interpreter {
+	intrptr := NewInterpreter()
+	intrptr.maxOps = maxOps
+	return intrptr
 }
 
 func (i *interpreter) incVal(val int) { i.stack[i.ptr] += val }
@@ -150,6 +162,10 @@ FALSE:
 
 func (intrptr *interpreter) exec(str []rune) error {
 	for i := 0; i < len(str); i++ {
+		intrptr.ops++
+		if intrptr.maxOps > 0 && intrptr.ops > intrptr.maxOps {
+			return fmt.Errorf("execution limit exceeded")
+		}
 		switch str[i] {
 		case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
 			number := parseNumberRune(str[i:])

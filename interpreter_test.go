@@ -94,6 +94,28 @@ func init() {
 	}
 }
 
+func TestOpLimit(t *testing.T) {
+	t.Run("stops infinite loop", func(tt *testing.T) {
+		// "1()" is a do-while loop with an empty body and a nonzero
+		// condition: it never terminates on its own.
+		_, err := lib.NewInterpreterWithOpLimit(1000).Exec([]rune("1()"))
+		assert.NotNil(tt, err)
+		if err != nil {
+			assert.Contains(tt, err.Error(), "execution limit exceeded")
+		}
+	})
+	t.Run("terminating program under limit", func(tt *testing.T) {
+		b, err := lib.NewInterpreterWithOpLimit(1000).Exec([]rune("48π"))
+		assert.Nil(tt, err)
+		assert.Equal(tt, "0", string(b))
+	})
+	t.Run("zero means unlimited", func(tt *testing.T) {
+		b, err := lib.NewInterpreterWithOpLimit(0).Exec([]rune("97π"))
+		assert.Nil(tt, err)
+		assert.Equal(tt, "a", string(b))
+	})
+}
+
 func TestInterpreter(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(tt *testing.T) {
